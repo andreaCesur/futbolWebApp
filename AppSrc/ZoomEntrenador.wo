@@ -60,7 +60,7 @@ Object oZoomEntrenador is a cWebView
                 Set psLabel to "Apellido:"
             End_Object
             
-            Object oentrenadorNacionalidad is a cWebForm
+            Object oentrenadorNacionalidad is a cWebCombo
                 Entry_Item entrenador.Nacionalidad
                 Set piColumnSpan to 3
                 Set piColumnIndex to 0
