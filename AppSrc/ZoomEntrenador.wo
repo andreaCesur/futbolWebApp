@@ -7,6 +7,9 @@ Use cWebPanel.pkg
 Use cWebMenuGroup.pkg
 Use cWebMenuItem.pkg
 Use cWebForm.pkg
+Use cWebButton.pkg
+Use cWebGroup.pkg
+Use cWebCombo.pkg
 
 Use cligaDataDictionary.dd
 Use cequipoDataDictionary.dd
@@ -29,7 +32,11 @@ Object oZoomEntrenador is a cWebView
     End_Object 
 
     Object oentrenador_DD is a centrenadorDataDictionary
-        Set DDO_Server To oequipo_DD
+        Set DDO_Server to oequipo_DD
+        
+        // Permitir que un entrenador no tenga equipo asignado
+    Set ParentNullAllowed equipo.File_Number to True
+    
     End_Object 
 
     Set Main_DD To oentrenador_DD
@@ -60,7 +67,7 @@ Object oZoomEntrenador is a cWebView
                 Set psLabel to "Apellido:"
             End_Object
             
-            Object oentrenadorNacionalidad is a cWebForm
+            Object oentrenadorNacionalidad is a cWebCombo
                 Entry_Item entrenador.Nacionalidad
                 Set piColumnSpan to 3
                 Set piColumnIndex to 0
@@ -70,8 +77,7 @@ Object oZoomEntrenador is a cWebView
             
         End_Object
         
-      Object oDatosEquipoLiga is a cWebGroup
-            Set psCaption to "Equipo y Liga"
+      Object oDatosEquipo is a cWebGroup
             Set piColumnCount to 12
 
         Object oequipoNombre is a cWebForm
@@ -87,17 +93,20 @@ Object oZoomEntrenador is a cWebView
             Procedure OnPrompt
                 Send NavigatePath
             End_Procedure
-        End_Object 
-
-        Object oligaNombre is a cWebForm
-            Entry_Item liga.Nombre
-            Set piColumnSpan to 5
-            Set piColumnIndex to 6
-            Set peLabelPosition to lpTop
-            Set psLabel to "Liga:"
-            Set pbReadOnly to True
-
-        End_Object 
+        End_Object  
+        
+        Object oDespedirEntrenador is a cWebButton
+            Set psCaption to "Despedir Entrenador"
+            Set piColumnSpan to 3
+            Set piColumnIndex to 8
+            Set piHeight to 30
+            
+            Procedure OnClick
+                // Desvincular entrenador dél equipo
+                Send Clear of oequipo_DD
+            End_Procedure
+        End_Object
+        
       End_Object 
       
    End_Object
