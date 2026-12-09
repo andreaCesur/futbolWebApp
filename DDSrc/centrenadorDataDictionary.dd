@@ -31,6 +31,8 @@ Class centrenadorDataDictionary is a DataDictionary
 
     End_Procedure
     
+    // Si el entrenador es despedido, EquipoID se manda a MySQL como NULL en vez de como 0
+        
     Procedure Attach_Main_File
         Forward Send Attach_Main_File
 
