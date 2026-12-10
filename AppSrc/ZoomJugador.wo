@@ -9,9 +9,13 @@ Use cWebMenuItem.pkg
 Use cWebForm.pkg
 Use cWebGroup.pkg
 Use cWebButton.pkg
+Use cWebList.pkg
+Use cWebColumn.pkg
 
 Use cligaDataDictionary.dd
 Use cequipoDataDictionary.dd
+Use cposicionDataDictionary.dd
+Use cjugadorposicionDataDictionary.dd
 Use cjugadorDataDictionary.dd
 
 Object oZoomJugador is a cWebView
@@ -32,7 +36,17 @@ Object oZoomJugador is a cWebView
 
     Object ojugador_DD is a cjugadorDataDictionary
         Set DDO_Server To oequipo_DD
-    End_Object 
+    End_Object
+    
+    Object oposicion_DD is a cposicionDataDictionary
+    End_Object
+    
+    Object ojugadorposicion_DD is a cjugadorposicionDataDictionary
+        Set DDO_Server to ojugador_DD
+        Set DDO_Server to oposicion_DD
+
+        Set Constrain_File to jugador.File_Number
+    End_Object
 
     Set Main_DD To ojugador_DD
     Set Server  To ojugador_DD
@@ -117,9 +131,9 @@ Object oZoomJugador is a cWebView
             
                 WebSetResponsive piColumnCount rmMobile to 4
                 WebSetResponsive piColumnSpan rmMobile to 4
-            
+                
                 Object oVerPosicionesBtn is a cWebButton
-                    Set psCaption to "Consultar posiciones"
+                    Set psCaption to "Editar posiciones"
                     Set piColumnSpan to 4
                     Set piColumnIndex to 4
                     Set piHeight to 45
@@ -128,13 +142,32 @@ Object oZoomJugador is a cWebView
                     WebSetResponsive piColumnSpan rmMobile to 4
                     WebSetResponsive piColumnIndex rmMobile to 0
             
-                    WebRegisterPath ntNavigateForward oSelectPosicion
+                    WebRegisterPath ntNavigateForward oSelectJugadorPosicion
             
                     Procedure OnClick
                         Send NavigatePath
                     End_Procedure
             
                 End_Object
+            
+                Object oListaPosiciones is a cWebList
+                    Set Server to ojugadorposicion_DD
+                    Set pbDataAware to True
+                    Set piColumnIndex to 0
+                    Set piColumnSpan to 12
+                    Set piHeight to 180
+                    Set piSortColumn to 0
+
+                    WebSetResponsive piColumnSpan rmMobile to 4
+
+                    Object oNombrePosicion is a cWebColumn
+                        Entry_Item posicion.Nombre
+                        Set psCaption to "Posición"
+                    End_Object
+
+                End_Object
+            
+                
             
             End_Object        
 
