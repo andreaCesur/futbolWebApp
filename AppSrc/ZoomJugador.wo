@@ -17,6 +17,7 @@ Use cequipoDataDictionary.dd
 Use cposicionDataDictionary.dd
 Use cjugadorposicionDataDictionary.dd
 Use cjugadorDataDictionary.dd
+Use SelectJugadorPosicion.wo
 
 Object oZoomJugador is a cWebView
     Set piColumnCount to 12
@@ -152,7 +153,7 @@ Object oZoomJugador is a cWebView
             
                 Object oListaPosiciones is a cWebList
                     Set Server to ojugadorposicion_DD
-                    Set pbDataAware to True
+                    Set psCSSClass to "MobileList"
                     Set piColumnIndex to 0
                     Set piColumnSpan to 12
                     Set piHeight to 180
@@ -167,10 +168,7 @@ Object oZoomJugador is a cWebView
 
                 End_Object
             
-                
-            
             End_Object        
-
 
     End_Object 
 
