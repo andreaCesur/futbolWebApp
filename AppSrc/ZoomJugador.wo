@@ -11,6 +11,7 @@ Use cWebGroup.pkg
 Use cWebButton.pkg
 Use cWebList.pkg
 Use cWebColumn.pkg
+Use cWebCombo.pkg
 
 Use cligaDataDictionary.dd
 Use cequipoDataDictionary.dd

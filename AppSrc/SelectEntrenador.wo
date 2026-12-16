@@ -8,6 +8,9 @@ Use cWebMenuGroup.pkg
 Use cWebMenuItem.pkg
 Use cWebColumnButton.pkg
 Use cWebColumn.pkg
+Use cWebGroup.pkg
+Use cWebCombo.pkg
+Use cWebButton.pkg
 Use ZoomEntrenador.wo
 
 Use cligaDataDictionary.dd
@@ -22,21 +25,208 @@ Object oSelectEntrenador is a cWebView
     Set pbShowCaption to False
     Set piMaxWidth to 1024
 
+    // Propiedades web para los filtros
+    { WebProperty = Server }
+    Property String psFiltroNacionalidad ""
+
+    { WebProperty = Server }
+    Property Integer piFiltroEquipo 0
+
+    { WebProperty = Server }
+    Property Integer piFiltroLiga 0
+    
     Object oliga_DD is a cligaDataDictionary
+        Procedure OnConstrain
+            Integer iLigaID
+    
+            Forward Send OnConstrain
+    
+            WebGet piFiltroLiga of oSelectEntrenador to iLigaID
+    
+            If (iLigaID <> 0) Begin
+                Constrain liga.ID EQ iLigaID
+            End
+        End_Procedure
     End_Object 
 
     Object oequipo_DD is a cequipoDataDictionary
-        Set DDO_Server To oliga_DD
+        Set DDO_Server to oliga_DD
+        Procedure OnConstrain
+            Integer iEquipoID
+    
+            Forward Send OnConstrain
+    
+            WebGet piFiltroEquipo of oSelectEntrenador to iEquipoID
+    
+            If (iEquipoID <> 0) Begin
+                Constrain equipo.ID EQ iEquipoID
+            End
+        End_Procedure  
     End_Object 
 
     Object oentrenador_DD is a centrenadorDataDictionary
-        Set DDO_Server To oequipo_DD
+        Set DDO_Server to oequipo_DD
+        Procedure OnConstrain
+            String sNacionalidad
+    
+            Forward Send OnConstrain
+    
+            WebGet psFiltroNacionalidad of oSelectEntrenador to sNacionalidad
+    
+            If (sNacionalidad <> "") Begin
+                Constrain entrenador.Nacionalidad EQ sNacionalidad
+            End
+        End_Procedure
     End_Object 
 
     Set Main_DD To oentrenador_DD
     Set Server  To oentrenador_DD
 
+    
+    // Grupo de filtros de entrenadores
+    Object oGroupFiltros is a cWebGroup
+        Set psCaption to "Filtros"
+        Set piColumnIndex to 0
+        Set piColumnSpan to 12
+        Set piColumnCount to 14
+        Set pbCollapsible to True
+        
+        // Filtro por nacionalidad
+        Object oFiltroNacionalidad is a cWebCombo
+            Set psLabel to "Nacionalidad"
+            Set piColumnIndex to 0
+            Set piColumnSpan to 3
+            Set piLabelOffset to 110
+            
+            Procedure OnFill
+                String sNacionalidad
+                String[] aNacionalidades
+                Integer iPosicion
 
+                Forward Send OnFill
+                Send AddComboItem "" "Todos"
+                
+                Clear entrenador
+                Find GT entrenador by 1
+                
+                // Recorrer los entrenadores y obtener nacionalidades
+                While (Found)
+                    Move (Trim(entrenador.Nacionalidad)) to sNacionalidad
+                    
+                    If (sNacionalidad <> "") Begin
+                        Move (SearchArray(sNacionalidad, aNacionalidades)) to iPosicion
+                        
+                        // Evitar nacionalidades duplicadas
+                        If (iPosicion = -1) Begin
+                            Send AddComboItem sNacionalidad sNacionalidad
+                            Move sNacionalidad to aNacionalidades[-1]
+                        End
+                    End
+                    
+                    Find GT entrenador by 1
+                    
+                Loop
+            End_Procedure
+        
+        End_Object
+        
+        // Filtro por equipo
+        Object oFiltroEquipo is a cWebCombo
+            Set psLabel to "Equipo"
+            Set piColumnIndex to 3
+            Set piColumnSpan to 3
+            Set piLabelOffset to 75
+            
+            Procedure OnFill
+                Forward Send OnFill
+
+                Send AddComboItem "0" "Todos"
+
+                Clear equipo
+                Find GT equipo by 1
+
+                While (Found)
+                    Send AddComboItem (String(equipo.ID)) equipo.Nombre
+
+                    Find GT equipo by 1
+                Loop
+            End_Procedure
+        End_Object
+        
+        // Filtro por liga
+        Object oFiltroLiga is a cWebCombo
+            Set psLabel to "Liga"
+            Set piColumnIndex to 6
+            Set piColumnSpan to 3
+            Set piLabelOffset to 55
+            
+            Procedure OnFill
+                Forward Send OnFill
+
+                Send AddComboItem "0" "Todos"
+
+                Clear liga
+                Find GT liga by 1
+
+                While (Found)
+                    Send AddComboItem (String(liga.ID)) liga.Nombre
+
+                    Find GT liga by 1
+                Loop
+            End_Procedure
+        End_Object
+        
+        // Botón para aplicar los filtros
+        Object oFiltrarBtn is a cWebButton
+            Set psCaption to "Filtrar"
+            Set piColumnIndex to 10
+            Set piColumnSpan to 2
+            
+            Procedure OnClick
+                String sLigaID sEquipoID sNacionalidad
+                
+                WebGet psValue of oFiltroLiga to sLigaID
+                WebGet psValue of oFiltroEquipo to sEquipoID
+                WebGet psValue of oFiltroNacionalidad to sNacionalidad
+
+                WebSet piFiltroLiga of oSelectEntrenador to (Integer(sLigaID))
+                WebSet piFiltroEquipo of oSelectEntrenador to (Integer(sEquipoID))
+                WebSet psFiltroNacionalidad of oSelectEntrenador to sNacionalidad
+
+                // Aplicar las restricciones
+                Send RebuildAllConstraints of oentrenador_DD
+
+                // Actualizar la lista
+                Send FindFromTop of oList      
+            End_Procedure
+        End_Object
+        
+        // Botón para limpiar los filtros
+        Object oLimpiarFiltrosBtn is a cWebButton
+            Set psCaption to "Limpiar filtros"
+            Set piColumnIndex to 12
+            Set piColumnSpan to 2
+            
+            Procedure OnClick
+                // Restablecer los combos
+                WebSet psValue of oFiltroNacionalidad to ""
+                WebSet psValue of oFiltroEquipo to "0"
+                WebSet psValue of oFiltroLiga to "0"
+
+                // Limpiar los filtros almacenados
+                WebSet psFiltroNacionalidad of oSelectEntrenador to ""
+                WebSet piFiltroEquipo of oSelectEntrenador to 0
+                WebSet piFiltroLiga of oSelectEntrenador to 0
+
+                // Reconstruir las restricciones
+                Send RebuildAllConstraints of oentrenador_DD
+
+                // Mostrar todos los entrenadores
+                Send FindFromTop of oList   
+            End_Procedure
+        End_Object
+    End_Object
+        
     Object oList is a cWebList
         Set piColumnSpan to 0
         Set psCSSClass to "MobileList"
@@ -57,11 +247,17 @@ Object oSelectEntrenador is a cWebView
             Set psCaption to "Apellido"
             Set piWidth to 360
         End_Object 
+        
+        Object oentrenadorNacionalidad is a cWebColumn
+            Entry_Item entrenador.Nacionalidad
+            Set psCaption to "Nacionalidad"
+            Set piWidth to 360
+        End_Object
 
         Object oequipoNombre is a cWebColumn
             Entry_Item equipo.Nombre
             Set psCaption to "Equipo"
-            Set piWidth to 300
+            Set piWidth to 350
         End_Object 
 
         Object oDetailButton is a cWebColumnButton
