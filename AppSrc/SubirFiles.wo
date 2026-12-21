@@ -1,0 +1,176 @@
+﻿// C:\DataFlex Projects\FutbolWebApp\AppSrc\SubirFiles.wo
+// SubirFiles
+//
+
+Use cWebView.pkg
+Use cWebPanel.pkg
+Use cWebGroup.pkg
+Use cWebFileUploadButton.pkg
+Use cWebDragDropFileHelper.pkg
+
+Object oSubirFiles is a cWebView
+    Set psCaption to "Subir Archivos"
+    Set peViewType to vtUndefined
+    Set piColumnCount to 12
+    Set piMaxWidth to 1024
+    
+    Object oWebMainPanel is a cWebPanel
+        Set piColumnCount to 12
+    
+        // Botón para subir PDF a la carpeta blanco
+        Object oSubirPdfBtn is a cWebFileUploadButton
+            Set psCaption to "Subida de archivo(s)"
+            Set piColumnIndex to 0
+            Set piColumnSpan to 4
+            Set pbMultiFile to True
+            Set psAccept to ".pdf,application/pdf"
+    
+            Function OnFileUpload String sFileName BigInt iBytes String sMime Returns String
+                String sRetVal sExtensionPermitida sNombre
+                BigInt iMaxBytes
+                Boolean bExiste
+                
+                Forward Get OnFileUpload sFileName iBytes sMime to sRetVal
+                
+                Move ".pdf" to sExtensionPermitida
+                Move 5242880 to iMaxBytes 
+                Move (Trim(sFileName)) to sNombre
+                
+                // Validar extension
+                If (Length(sNombre) <= 4 or Lowercase(Right(sNombre, 4)) <> sExtensionPermitida) Begin
+                    Move "" to sRetVal
+                    Send ShowInfoBox "Extensión no válida" "Error"
+                    
+                End
+                
+                // Validar tamaño
+                Else If (iBytes > iMaxBytes) Begin
+                    Move "" to sRetVal
+                    Send ShowInfoBox "El archivo supera el tamaño máximo permitido" "Error"
+                    
+                End
+                
+                // Comprobar si ya existe en la carpeta destino
+                Else Begin
+                    Get ObtenerPath "Blanco" to sRetVal
+                    Move (sRetVal + "\" + sNombre) to sRetVal
+                    File_Exist sRetVal bExiste
+        
+                    If (bExiste) Begin
+                        Move "" to sRetVal
+                        Send ShowInfoBox ("El fichero '" + sNombre + "' ya existe en la carpeta Blanco") "Archivo duplicado"
+                    End
+                End
+                
+                Function_Return sRetVal          
+            End_Function
+        End_Object
+    
+        // Zona de arrastre: carpeta blanco
+        Object oGrupoBlanco is a cWebGroup
+            Set psCaption to "Arrastra aquí un archivo - BLANCO"
+            Set piColumnIndex to 0
+            Set piColumnSpan to 6
+            Set piHeight to 220
+        End_Object
+    
+        // Zona de arrastre: carpeta negro
+        Object oGrupoNegro is a cWebGroup
+            Set psCaption to "Arrastra aquí un archivo - NEGRO"
+            Set piColumnIndex to 6
+            Set piColumnSpan to 6
+            Set piHeight to 220
+        End_Object
+    End_Object
+
+    // Gestión de archivos Drag and Drop
+    Object oDragDropFileHelper is a cWebDragDropFileHelper
+
+        Send RegisterDropTarget oGrupoBlanco C_WebDropOnControl
+        Send RegisterDropTarget oGrupoNegro C_WebDropOnControl
+
+        Function OnFileDrop String sFileName BigInt iBytes String sMime Handle hoDropTarget WebDropPosition eDropPosition Returns String
+            String sRetVal sDirAterrizaje sExtensionPermitida sNombre
+            BigInt iMaxBytes
+            Boolean bExiste
+            
+            Forward Get OnFileDrop sFileName iBytes sMime hoDropTarget eDropPosition to sRetVal
+            
+            Move ".pdf" to sExtensionPermitida
+            Move 5242880 to iMaxBytes
+            Move (Trim(sFileName)) to sNombre
+            
+            // 1. Validar extensión
+            If (Length(sNombre) <= 4 or Lowercase(Right(sNombre, 4)) <> sExtensionPermitida) Begin
+                Move "" to sRetVal
+                Send ShowInfoBox "Extensión no válida" "Error"
+            End
+            
+            // 2. Validar tamaño
+            Else If (iBytes > iMaxBytes) Begin
+                Move "" to sRetVal
+                Send ShowInfoBox "El archivo supera el tamaño máximo permitido" "Error"
+            End
+            
+            // 3. Determinar carpeta destino y comprobar duplicados
+            Else Begin
+                If (hoDropTarget = oGrupoNegro) Begin
+                    Move "Negro" to sDirAterrizaje
+                End
+                Else If (hoDropTarget = oGrupoBlanco) Begin
+                    Move "Blanco" to sDirAterrizaje
+                End
+                Else Begin
+                    Move "" to sRetVal
+                    Function_Return sRetVal
+                End
+
+                Get ObtenerPath sDirAterrizaje to sRetVal
+                Move (sRetVal + "\" + sNombre) to sRetVal
+                File_Exist sRetVal bExiste
+
+                If (bExiste) Begin
+                    Move "" to sRetVal
+                    Send ShowInfoBox ("El fichero '" + sNombre + "' ya existe en la carpeta '" + sDirAterrizaje + "'") "Archivo duplicado"
+                End
+            End
+
+            Function_Return sRetVal
+
+        End_Function
+
+    End_Object
+    
+    Function ObtenerPath String sDir Returns String
+        String sBase sPath
+        Boolean bExiste
+
+        Get psHome of (phoWorkspace(ghoApplication)) to sBase
+        If (Right(sBase, 1) <> "\") Begin
+            Move (sBase + "\") to sBase
+        End
+
+        Move (sBase + sDir) to sPath
+
+        File_Exist sPath bExiste
+        If (not(bExiste)) Begin
+            Make_Directory sPath
+        End
+
+        Function_Return sPath
+    End_Function
+
+    // Registrar las carpetas permitidas a nivel de esta vista
+    Procedure End_Construct_Object
+        String sPath
+
+        Forward Send End_Construct_Object
+
+        Get ObtenerPath "Blanco" to sPath
+        Send RegisterUploadFolder of ghoWebResourceManager sPath
+
+        Get ObtenerPath "Negro" to sPath
+        Send RegisterUploadFolder of ghoWebResourceManager sPath
+    End_Procedure 
+
+End_Object

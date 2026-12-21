@@ -109,9 +109,20 @@ Object oWebApp is a cWebApp
                     End_Object
 
                     Object oSelectJugadorPosicionItem1 is a cWebMenuItem
-                        Set psCaption to "SelectJugadorPosicion"
+                        Set psCaption to "Editor de posiciones"
 
                         WebRegisterPath ntNavigateBegin oSelectJugadorPosicion
+
+                        Procedure OnClick
+                            Forward Send OnClick
+                                Send NavigatePath
+                        End_Procedure
+                    End_Object
+
+                    Object oSubirFilesItem1 is a cWebMenuItem
+                        Set psCaption to "Subir archivos"
+
+                        WebRegisterPath ntNavigateBegin oSubirFiles
 
                         Procedure OnClick
                             Forward Send OnClick
@@ -210,6 +221,7 @@ Object oWebApp is a cWebApp
     Use ZoomJugador.wo
     Use SelectJugador.wo
     Use SelectJugadorPosicion.wo
+    Use SubirFiles.wo
     Set phoDefaultView to oDashboard
 
 End_Object
