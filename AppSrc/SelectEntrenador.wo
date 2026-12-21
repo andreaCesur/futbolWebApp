@@ -24,16 +24,6 @@ Object oSelectEntrenador is a cWebView
     Set piColumnCount to 12
     Set pbShowCaption to False
     Set piMaxWidth to 1024
-
-    // Propiedades web para los filtros
-    { WebProperty = Server }
-    Property String psFiltroNacionalidad ""
-
-    { WebProperty = Server }
-    Property Integer piFiltroEquipo 0
-
-    { WebProperty = Server }
-    Property Integer piFiltroLiga 0
     
     Object oliga_DD is a cligaDataDictionary
         Procedure OnConstrain
@@ -41,9 +31,9 @@ Object oSelectEntrenador is a cWebView
     
             Forward Send OnConstrain
     
-            WebGet piFiltroLiga of oSelectEntrenador to iLigaID
+            WebGet psValue of oFiltroLiga to iLigaID
     
-            If (iLigaID <> 0) Begin
+            If (iLigaID > 0) Begin
                 Constrain liga.ID EQ iLigaID
             End
         End_Procedure
@@ -56,9 +46,9 @@ Object oSelectEntrenador is a cWebView
     
             Forward Send OnConstrain
     
-            WebGet piFiltroEquipo of oSelectEntrenador to iEquipoID
+            WebGet psValue of oFiltroEquipo to iEquipoID
     
-            If (iEquipoID <> 0) Begin
+            If (iEquipoID > 0) Begin
                 Constrain equipo.ID EQ iEquipoID
             End
         End_Procedure  
@@ -71,7 +61,7 @@ Object oSelectEntrenador is a cWebView
     
             Forward Send OnConstrain
     
-            WebGet psFiltroNacionalidad of oSelectEntrenador to sNacionalidad
+            WebGet psValue of oFiltroNacionalidad to sNacionalidad
     
             If (sNacionalidad <> "") Begin
                 Constrain entrenador.Nacionalidad EQ sNacionalidad
@@ -99,31 +89,17 @@ Object oSelectEntrenador is a cWebView
             Set piLabelOffset to 110
             
             Procedure OnFill
-                String sNacionalidad
-                String[] aNacionalidades
-                Integer iPosicion
-
                 Forward Send OnFill
-                Send AddComboItem "" "Todos"
+                Send AddComboItem "" "Todas"
                 
                 Clear entrenador
-                Find GT entrenador by 1
+                Clear CodeMast
                 
-                // Recorrer los entrenadores y obtener nacionalidades
-                While (Found)
-                    Move (Trim(entrenador.Nacionalidad)) to sNacionalidad
-                    
-                    If (sNacionalidad <> "") Begin
-                        Move (SearchArray(sNacionalidad, aNacionalidades)) to iPosicion
-                        
-                        // Evitar nacionalidades duplicadas
-                        If (iPosicion = -1) Begin
-                            Send AddComboItem sNacionalidad sNacionalidad
-                            Move sNacionalidad to aNacionalidades[-1]
-                        End
-                    End
-                    
-                    Find GT entrenador by 1
+                Move "NAC" to CodeMast.Type
+                Find GE CodeMast by 1
+                While ((Found) and (Trim(CodeMast.Type)="NAC"))
+                    Send AddComboItem (Trim(CodeMast.Code)) (Trim(CodeMast.Description))
+                    Find GT CodeMast by 1
                     
                 Loop
             End_Procedure
@@ -138,17 +114,21 @@ Object oSelectEntrenador is a cWebView
             Set piLabelOffset to 75
             
             Procedure OnFill
+                Boolean bFound
                 Forward Send OnFill
 
                 Send AddComboItem "0" "Todos"
 
                 Clear equipo
                 Find GT equipo by 1
+                
+                Move (Found) to bFound
 
-                While (Found)
-                    Send AddComboItem (String(equipo.ID)) equipo.Nombre
+                While (bFound)
+                    Send AddComboItem (String(equipo.ID)) (Trim(equipo.Nombre))
 
                     Find GT equipo by 1
+                    Move (Found) to bFound
                 Loop
             End_Procedure
         End_Object
@@ -161,17 +141,21 @@ Object oSelectEntrenador is a cWebView
             Set piLabelOffset to 55
             
             Procedure OnFill
+                Boolean bFound
                 Forward Send OnFill
 
-                Send AddComboItem "0" "Todos"
+                Send AddComboItem "0" "Todas"
 
                 Clear liga
                 Find GT liga by 1
+                
+                Move (Found) to bFound
 
-                While (Found)
-                    Send AddComboItem (String(liga.ID)) liga.Nombre
-
+                While (bFound)
+                    Send AddComboItem (String(liga.ID)) (Trim(liga.Nombre))
+                    
                     Find GT liga by 1
+                    Move (Found) to bFound
                 Loop
             End_Procedure
         End_Object
@@ -183,21 +167,12 @@ Object oSelectEntrenador is a cWebView
             Set piColumnSpan to 2
             
             Procedure OnClick
-                String sLigaID sEquipoID sNacionalidad
-                
-                WebGet psValue of oFiltroLiga to sLigaID
-                WebGet psValue of oFiltroEquipo to sEquipoID
-                WebGet psValue of oFiltroNacionalidad to sNacionalidad
-
-                WebSet piFiltroLiga of oSelectEntrenador to (Integer(sLigaID))
-                WebSet piFiltroEquipo of oSelectEntrenador to (Integer(sEquipoID))
-                WebSet psFiltroNacionalidad of oSelectEntrenador to sNacionalidad
-
+                Forward Send OnClick
                 // Aplicar las restricciones
-                Send RebuildAllConstraints of oentrenador_DD
+                Send Rebuild_Constraints of oliga_DD
 
                 // Actualizar la lista
-                Send FindFromTop of oList      
+                Send RefreshListFromDD of oList     
             End_Procedure
         End_Object
         
@@ -208,21 +183,14 @@ Object oSelectEntrenador is a cWebView
             Set piColumnSpan to 2
             
             Procedure OnClick
+                Forward Send OnClick
                 // Restablecer los combos
                 WebSet psValue of oFiltroNacionalidad to ""
                 WebSet psValue of oFiltroEquipo to "0"
                 WebSet psValue of oFiltroLiga to "0"
 
-                // Limpiar los filtros almacenados
-                WebSet psFiltroNacionalidad of oSelectEntrenador to ""
-                WebSet piFiltroEquipo of oSelectEntrenador to 0
-                WebSet piFiltroLiga of oSelectEntrenador to 0
-
-                // Reconstruir las restricciones
-                Send RebuildAllConstraints of oentrenador_DD
-
-                // Mostrar todos los entrenadores
-                Send FindFromTop of oList   
+                Send Rebuild_Constraints of oentrenador_DD
+                Send RefreshListFromDD of oList   
             End_Procedure
         End_Object
     End_Object
@@ -267,7 +235,7 @@ Object oSelectEntrenador is a cWebView
             Set pbResizable to False
             Set piListRowSpan to 1
             Set psBtnCssClass to "WebButtonIcon WebIcon_Info"
-            Set peAlign to alignRight
+            Set peAlign to alignCenter
 
             WebRegisterPath ntNavigateForward oZoomEntrenador
 
